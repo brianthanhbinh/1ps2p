@@ -2315,24 +2315,64 @@
             isHosting = true;
             isPractice = false;
 
-            document.getElementById('net-status').innerText = 'Initializing Host Peer...';
-            if (peerInstance) peerInstance.destroy();
+            const targetPeerId = formatPeerId(roomCode);
+            const status = document.getElementById('net-status');
+            const setStatus = message => { if (status) status.innerText = message; };
 
-            peerInstance = createPeer(formatPeerId(roomCode), { debug: 1 });
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (error) { console.warn('[P2A Network] Previous peer cleanup:', error); }
+            }
+            hostConnection = null;
+            setStatus('Registering host room: ' + roomCode + '...');
+
+            try {
+                peerInstance = createPeer(targetPeerId, { debug: 2 });
+            } catch (error) {
+                setStatus('Host could not start: ' + (error.message || error));
+                console.error('[P2A Network] Host startup failed:', error);
+                showNotificationBox('PeerJS could not start. Check the connection and refresh.');
+                return;
+            }
+
             peerInstance.on('open', (id) => {
                 myPeerId = id;
-                document.getElementById('net-status').innerText = `Room Hosted! Code: ${roomCode}`;
+                setStatus('Room hosted: ' + roomCode + ' | Peer ID: ' + id);
+                console.info('[P2A Network] HOST REGISTERED', { roomCode, peerId: id });
                 rememberPeerRoom(roomCode);
                 promptGameModeSelection();
             });
-            peerInstance.on('error', (err) => {
-                document.getElementById('net-status').innerText = `Host Error: ${err.type}`;
-                if (err.type === 'unavailable-id') {
-                    showNotificationBox('Room ID already taken! Choose another code.');
+
+            peerInstance.on('connection', (conn) => {
+                console.info('[P2A Network] Incoming connection from:', conn.peer, 'to host:', targetPeerId);
+                setupServerConnection(conn);
+            });
+
+            peerInstance.on('error', (error) => {
+                const reason = error && (error.type || error.message) ? (error.type || error.message) : 'unknown error';
+                setStatus('Host network error: ' + reason + ' | Peer ID: ' + targetPeerId);
+                console.error('[P2A Network] HOST ERROR', { roomCode, peerId: targetPeerId, error });
+                if (error && error.type === 'unavailable-id') {
+                    showNotificationBox('That room is already being hosted. Join it or choose another room code.');
+                } else {
+                    showNotificationBox('Host signalling error: ' + reason);
                 }
             });
-            peerInstance.on('connection', (conn) => {
-                setupServerConnection(conn);
+
+            peerInstance.on('disconnected', () => {
+                setStatus('Host signalling disconnected. Reconnecting room ' + roomCode + '...');
+                console.warn('[P2A Network] Host signalling disconnected; reconnecting:', targetPeerId);
+                if (peerInstance && !peerInstance.destroyed) {
+                    try { peerInstance.reconnect(); }
+                    catch (error) {
+                        console.error('[P2A Network] Host reconnect failed:', error);
+                        setStatus('Host reconnect failed: ' + (error.message || error));
+                    }
+                }
+            });
+
+            peerInstance.on('close', () => {
+                setStatus('Host peer closed. Room ' + roomCode + ' is offline.');
+                console.warn('[P2A Network] Host peer closed:', targetPeerId);
             });
         }
 
@@ -3148,7 +3188,9 @@
                 setStatus('PeerJS ready. Connecting to room "' + roomCode + '"...');
                 let conn;
                 try {
-                    conn = peerInstance.connect(formatPeerId(roomCode), {
+                    const targetPeerId = formatPeerId(roomCode);
+                    console.info('[P2A Network] JOIN TARGET', { roomCode, targetPeerId, localPeerId: id });
+                    conn = peerInstance.connect(targetPeerId, {
                         reliable: true,
                         serialization: 'json'
                     });
