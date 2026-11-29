@@ -940,7 +940,17 @@
             // and joiners so either side can discover a usable candidate.
             const defaultIceServers = [
                 { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun.cloudflare.com:3478' }
+                { urls: 'stun:stun.cloudflare.com:3478' },
+                // Restore PeerJS's documented public TURN fallback. The previous
+                // STUN-only override accidentally removed these relay servers.
+                {
+                    urls: [
+                        'turn:eu-0.turn.peerjs.com:3478',
+                        'turn:us-0.turn.peerjs.com:3478'
+                    ],
+                    username: 'peerjs',
+                    credential: 'peerjsp'
+                }
             ];
             const optionsIndex = args.length - 1;
             const suppliedOptions = args[optionsIndex] &&
@@ -957,6 +967,7 @@
                 config: {
                     ...suppliedConfig,
                     iceServers: [...defaultIceServers, ...suppliedIceServers],
+                    sdpSemantics: suppliedConfig.sdpSemantics || 'unified-plan',
                     iceCandidatePoolSize: suppliedConfig.iceCandidatePoolSize || 10
                 }
             };
@@ -4015,6 +4026,9 @@
 
         function setupServerConnection(conn) {
             peerConnections[conn.peer] = conn;
+            conn.on('iceStateChanged', (state) => {
+                console.info('[P2A Network] HOST ICE state:', conn.peer, state);
+            });
             conn.on('open', () => {
                 conn.send({ 
                     type: 'room_config', 
@@ -4292,6 +4306,9 @@
 
         function setupClientConnection(conn) {
             hostConnection = conn;
+            conn.on('iceStateChanged', (state) => {
+                console.info('[P2A Network] CLIENT ICE state:', conn.peer, state);
+            });
             conn.on('open', () => {
                 document.getElementById('net-status').innerText = 'Connected to Host!';
             });
