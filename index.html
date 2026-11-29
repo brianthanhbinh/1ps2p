@@ -3102,35 +3102,110 @@
             isHosting = false;
             isPractice = false;
 
-            document.getElementById('net-status').innerText = 'Connecting to Host...';
+            const status = document.getElementById('net-status');
+            const setStatus = message => { if (status) status.innerText = message; };
+            setStatus('Connecting to Host...');
+
             if (peerInstance) { try { peerInstance.destroy(); } catch (_) {} }
+            hostConnection = null;
 
             let connected = false;
             let fallbackStarted = false;
+            let finished = false;
+            let connectionTimer = null;
+
+            const clearConnectionTimer = () => {
+                if (connectionTimer !== null) {
+                    clearTimeout(connectionTimer);
+                    connectionTimer = null;
+                }
+            };
             const fallbackToHost = (err) => {
                 if (!autoHostIfEmpty || connected || fallbackStarted || (err && err.type !== 'peer-unavailable')) return;
                 fallbackStarted = true;
-                document.getElementById('net-status').innerText = 'Room not found. Starting a new room...';
+                clearConnectionTimer();
+                setStatus('Room not found. Starting a new room...');
                 hostHistoryRoom(roomCode);
             };
+            const failJoin = (message, err) => {
+                if (connected || finished) return;
+                finished = true;
+                clearConnectionTimer();
+                console.error('[P2A Network] Join failed:', err || message);
+                setStatus('Join failed: ' + message);
+                if (autoHostIfEmpty && err) fallbackToHost(err);
+                else if (!autoHostIfEmpty) showNotificationBox('Could not connect: ' + message);
+            };
 
-            peerInstance = createPeer({ debug: 1 });
+            try {
+                peerInstance = createPeer({ debug: 1 });
+            } catch (err) {
+                failJoin(err && err.message ? err.message : 'PeerJS could not start.', err);
+                return;
+            }
+
             peerInstance.on('open', (id) => {
                 myPeerId = id;
-                const conn = peerInstance.connect(formatPeerId(roomCode));
+                setStatus('Finding room ' + roomCode + '...');
+                let conn;
+                try {
+                    conn = peerInstance.connect(formatPeerId(roomCode), { reliable: true });
+                } catch (err) {
+                    failJoin(err && err.message ? err.message : 'Could not create connection.', err);
+                    return;
+                }
+
                 conn.on('open', () => {
                     if (connected) return;
                     connected = true;
+                    finished = true;
+                    clearConnectionTimer();
                     rememberPeerRoom(roomCode);
-                    if (autoHostIfEmpty) setupClientConnection(conn);
+                    setStatus('Connected! Waiting for room settings...');
                 });
-                if (autoHostIfEmpty) conn.on('error', fallbackToHost);
-                else setupClientConnection(conn);
+                conn.on('error', (err) => {
+                    if (connected) {
+                        console.error('[P2A Network] Connection error after opening:', err);
+                        setStatus('Connection error: ' + (err && err.type ? err.type : 'unknown'));
+                        return;
+                    }
+                    if (autoHostIfEmpty && err && err.type === 'peer-unavailable') {
+                        fallbackToHost(err);
+                        return;
+                    }
+                    failJoin(err && (err.type || err.message) ? (err.type || err.message) : 'Connection error.', err);
+                });
+                conn.on('close', () => {
+                    if (!connected) failJoin('The room closed before connecting.');
+                });
+
+                // PeerJS can fail to complete signalling/ICE without emitting a useful
+                // Peer-level error. Never leave the lobby stuck on "Connecting".
+                connectionTimer = setTimeout(() => {
+                    if (!connected && !fallbackStarted) {
+                        failJoin('Connection timed out. Check the room code and try again.');
+                        try { conn.close(); } catch (_) {}
+                    }
+                }, 15000);
+
+                if (autoHostIfEmpty) {
+                    // Install client handlers once the transport is open, not before.
+                    conn.on('open', () => setupClientConnection(conn));
+                } else {
+                    setupClientConnection(conn);
+                }
             });
+
             peerInstance.on('error', (err) => {
-                document.getElementById('net-status').innerText = 'Connection Failed: ' + err.type;
-                if (autoHostIfEmpty) fallbackToHost(err);
-                else showNotificationBox('Could not connect to host room. Please check room code.');
+                const type = err && err.type ? err.type : 'unknown';
+                if (autoHostIfEmpty && type === 'peer-unavailable') {
+                    fallbackToHost(err);
+                    return;
+                }
+                failJoin(type, err);
+            });
+            peerInstance.on('disconnected', () => {
+                if (!connected) setStatus('Disconnected from PeerJS server. Reconnecting...');
             });
         }
 
