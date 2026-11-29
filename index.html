@@ -3102,26 +3102,112 @@
             isHosting = false;
             isPractice = false;
 
-            document.getElementById('net-status').innerText = 'Connecting to Host...';
-            if (peerInstance) peerInstance.destroy();
+            const status = document.getElementById('net-status');
+            const setStatus = message => { if (status) status.innerText = message; };
+            setStatus('Connecting to PeerJS...');
 
-            peerInstance = createPeer({ debug: 1 });
-            peerInstance.on('open', (id) => {
-                myPeerId = id;
-                const targetHostId = formatPeerId(roomCode);
-                const conn = peerInstance.connect(targetHostId);
-                setupClientConnection(conn);
-                conn.on('open', () => {
-                    rememberPeerRoom(roomCode);
-                });
-            });
-            peerInstance.on('error', (err) => {
-                document.getElementById('net-status').innerText = `Connection Failed: ${err.type}`;
-                if (autoHostIfEmpty && err.type === 'peer-unavailable') {
+            // Tear down an earlier peer cleanly before creating the joining peer.
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (error) { console.warn('[P2A Network] Old peer cleanup:', error); }
+            }
+            hostConnection = null;
+
+            let peerOpened = false;
+            let connectionOpened = false;
+            let joinFinished = false;
+            let joinTimer = null;
+            const stopJoinTimer = () => {
+                if (joinTimer !== null) {
+                    clearTimeout(joinTimer);
+                    joinTimer = null;
+                }
+            };
+            const finishFailure = (message, error) => {
+                if (connectionOpened || joinFinished) return;
+                joinFinished = true;
+                stopJoinTimer();
+                console.error('[P2A Network] Join failed:', error || message);
+                setStatus('Join failed: ' + message);
+                if (autoHostIfEmpty && error && error.type === 'peer-unavailable') {
                     hostHistoryRoom(roomCode);
+                } else {
+                    showNotificationBox(message);
+                }
+            };
+
+            try {
+                peerInstance = createPeer({ debug: 2 });
+            } catch (error) {
+                finishFailure(error && error.message ? error.message : 'PeerJS could not start.', error);
+                return;
+            }
+
+            peerInstance.on('open', (id) => {
+                peerOpened = true;
+                myPeerId = id;
+                setStatus('PeerJS ready. Connecting to room "' + roomCode + '"...');
+                let conn;
+                try {
+                    conn = peerInstance.connect(formatPeerId(roomCode), {
+                        reliable: true,
+                        serialization: 'json'
+                    });
+                } catch (error) {
+                    finishFailure(error && error.message ? error.message : 'Could not create the room connection.', error);
                     return;
                 }
-                showNotificationBox('Could not connect to host room. Please check room code.');
+
+                // Register the complete client protocol before the data channel opens,
+                // so the host's initial room_config packet cannot arrive too early.
+                setupClientConnection(conn);
+
+                conn.on('open', () => {
+                    if (connectionOpened) return;
+                    connectionOpened = true;
+                    joinFinished = true;
+                    stopJoinTimer();
+                    rememberPeerRoom(roomCode);
+                    setStatus('Connected to host! Waiting for room settings...');
+                });
+                conn.on('error', (error) => {
+                    if (connectionOpened) {
+                        console.error('[P2A Network] Connection error after opening:', error);
+                        setStatus('Connected, but network reported: ' + (error && (error.type || error.message) || 'unknown error'));
+                        return;
+                    }
+                    const reason = error && (error.type || error.message) ? (error.type || error.message) : 'connection error';
+                    finishFailure(reason === 'peer-unavailable'
+                        ? 'Room not found. Make sure the host is online and the room code matches.'
+                        : 'Connection error: ' + reason, error);
+                });
+                conn.on('close', () => {
+                    if (!connectionOpened) finishFailure('The host closed the connection before joining completed.');
+                });
+
+                joinTimer = setTimeout(() => {
+                    if (connectionOpened || joinFinished) return;
+                    try { conn.close(); } catch (_) {}
+                    finishFailure(peerOpened
+                        ? 'Timed out reaching the host. Check that the host is still online and both players use the same room code.'
+                        : 'PeerJS did not finish connecting. Check the network and refresh.');
+                }, 20000);
+            });
+
+            peerInstance.on('error', (error) => {
+                const reason = error && (error.type || error.message) ? (error.type || error.message) : 'unknown PeerJS error';
+                if (autoHostIfEmpty && error && error.type === 'peer-unavailable') {
+                    finishFailure('Room is empty; starting a new room.', error);
+                    return;
+                }
+                finishFailure(reason === 'peer-unavailable'
+                    ? 'Room not found. Make sure the host is online and the room code matches.'
+                    : 'PeerJS error: ' + reason, error);
+            });
+            peerInstance.on('disconnected', () => {
+                if (!connectionOpened) setStatus('PeerJS signalling disconnected. Trying to reconnect...');
+                if (peerInstance && !peerInstance.destroyed) {
+                    try { peerInstance.reconnect(); } catch (error) { console.warn('[P2A Network] Reconnect failed:', error); }
+                }
             });
         }
 
