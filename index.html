@@ -3186,10 +3186,10 @@
 
                 joinTimer = setTimeout(() => {
                     if (connectionOpened || joinFinished) return;
-                    try { conn.close(); } catch (_) {}
                     finishFailure(peerOpened
                         ? 'Timed out reaching the host. Check that the host is still online and both players use the same room code.'
                         : 'PeerJS did not finish connecting. Check the network and refresh.');
+                    try { conn.close(); } catch (_) {}
                 }, 20000);
             });
 
