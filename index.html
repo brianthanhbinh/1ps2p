@@ -2347,18 +2347,35 @@
                 setupServerConnection(conn);
             });
 
+            let hostRegistrationRejected = false;
+
             peerInstance.on('error', (error) => {
                 const reason = error && (error.type || error.message) ? (error.type || error.message) : 'unknown error';
+                const isRoomTaken = !!(error && (
+                    error.type === 'unavailable-id' ||
+                    /id .* is taken|unavailable.?id/i.test(String(error.message || error))
+                ));
+
+                if (isRoomTaken) {
+                    hostRegistrationRejected = true;
+                    setStatus('Room "' + roomCode + '" is already hosted. Join that room or choose another code.');
+                    console.error('[P2A Network] ROOM CODE ALREADY IN USE', { roomCode, peerId: targetPeerId, error });
+                    showNotificationBox('That room is already being hosted. Close the other host session, join the existing room, or choose another room code.');
+                    return;
+                }
+
                 setStatus('Host network error: ' + reason + ' | Peer ID: ' + targetPeerId);
                 console.error('[P2A Network] HOST ERROR', { roomCode, peerId: targetPeerId, error });
-                if (error && error.type === 'unavailable-id') {
-                    showNotificationBox('That room is already being hosted. Join it or choose another room code.');
-                } else {
-                    showNotificationBox('Host signalling error: ' + reason);
-                }
+                showNotificationBox('Host signalling error: ' + reason);
             });
 
             peerInstance.on('disconnected', () => {
+                if (hostRegistrationRejected) {
+                    setStatus('Room "' + roomCode + '" is already in use. Not reconnecting this host.');
+                    console.warn('[P2A Network] Skipping reconnect because room registration was rejected:', targetPeerId);
+                    return;
+                }
+
                 setStatus('Host signalling disconnected. Reconnecting room ' + roomCode + '...');
                 console.warn('[P2A Network] Host signalling disconnected; reconnecting:', targetPeerId);
                 if (peerInstance && !peerInstance.destroyed) {
