@@ -933,6 +933,44 @@
                 if (status) status.textContent = 'Connection unavailable: PeerJS failed to load. Check your internet connection and refresh.';
                 throw new Error('PeerJS is unavailable. The PeerJS library did not load.');
             }
+
+            // Use more than one public STUN service. PeerJS's single default
+            // discovery path can fail on some routers even when both devices
+            // are on the same Wi-Fi. Apply the same ICE configuration to hosts
+            // and joiners so either side can discover a usable candidate.
+            const defaultIceServers = [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun.cloudflare.com:3478' }
+            ];
+            const optionsIndex = args.length - 1;
+            const suppliedOptions = args[optionsIndex] &&
+                typeof args[optionsIndex] === 'object' &&
+                !Array.isArray(args[optionsIndex])
+                ? args[optionsIndex]
+                : {};
+            const suppliedConfig = suppliedOptions.config || {};
+            const suppliedIceServers = Array.isArray(suppliedConfig.iceServers)
+                ? suppliedConfig.iceServers
+                : [];
+            const mergedOptions = {
+                ...suppliedOptions,
+                config: {
+                    ...suppliedConfig,
+                    iceServers: [...defaultIceServers, ...suppliedIceServers],
+                    iceCandidatePoolSize: suppliedConfig.iceCandidatePoolSize || 10
+                }
+            };
+
+            if (optionsIndex >= 0 && args[optionsIndex] === suppliedOptions) {
+                args[optionsIndex] = mergedOptions;
+            } else {
+                args.push(mergedOptions);
+            }
+
+            console.info('[P2A Network] ICE configuration enabled', {
+                stunServers: defaultIceServers.map(server => server.urls),
+                candidatePoolSize: mergedOptions.config.iceCandidatePoolSize
+            });
             return new window.Peer(...args);
         }
 
@@ -2344,6 +2382,19 @@
 
             peerInstance.on('connection', (conn) => {
                 console.info('[P2A Network] Incoming connection from:', conn.peer, 'to host:', targetPeerId);
+                conn.on('error', (error) => {
+                    console.error('[P2A Network] HOST DATA CONNECTION ERROR', {
+                        peer: conn.peer,
+                        type: error && error.type,
+                        message: error && error.message,
+                        error
+                    });
+                    const status = document.getElementById('net-status');
+                    if (status && !conn.open) status.innerText = 'Connection negotiation failed with ' + conn.peer + '. Check the network and try again.';
+                });
+                conn.on('close', () => {
+                    console.warn('[P2A Network] Host data connection closed:', conn.peer);
+                });
                 setupServerConnection(conn);
             });
 
@@ -3252,6 +3303,15 @@
                 // Register the complete client protocol before the data channel opens,
                 // so the host's initial room_config packet cannot arrive too early.
                 setupClientConnection(conn);
+
+                conn.on('error', (error) => {
+                    console.error('[P2A Network] CLIENT DATA CONNECTION ERROR', {
+                        peer: conn.peer,
+                        type: error && error.type,
+                        message: error && error.message,
+                        error
+                    });
+                });
 
                 conn.on('open', () => {
                     if (connectionOpened) return;
