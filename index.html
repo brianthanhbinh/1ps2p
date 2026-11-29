@@ -3183,12 +3183,45 @@
                 if (connectionOpened || joinFinished) return;
                 joinFinished = true;
                 stopJoinTimer();
+
                 console.error('[P2A Network] Join failed:', error || message);
-                setStatus('Join failed: ' + message);
+
+                // Close the half-open connection and temporary client peer. Leaving
+                // these alive made a timed-out join look like it was still doing work.
+                const failedConnection = hostConnection;
+                hostConnection = null;
+                if (failedConnection) {
+                    try { failedConnection.close(); } catch (_) {}
+                }
+
                 if (autoHostIfEmpty && error && error.type === 'peer-unavailable') {
+                    setStatus('Room is empty. Starting a new host...');
+                    if (peerInstance) {
+                        try { peerInstance.destroy(); } catch (_) {}
+                        peerInstance = null;
+                    }
                     hostHistoryRoom(roomCode);
-                } else {
-                    showNotificationBox(message);
+                    return;
+                }
+
+                if (peerInstance) {
+                    try { peerInstance.destroy(); } catch (_) {}
+                    peerInstance = null;
+                }
+
+                const visibleMessage = 'JOIN FAILED — ' + message + ' You can change the room code and try again.';
+                setStatus(visibleMessage);
+                const statusElement = document.getElementById('net-status');
+                if (statusElement) {
+                    statusElement.style.color = '#ff6b6b';
+                    statusElement.style.fontWeight = '700';
+                }
+                // room-notification is hidden in the lobby, so showNotificationBox()
+                // alone does not notify a player who failed before entering a game.
+                const notice = document.getElementById('room-notification');
+                if (notice) {
+                    notice.innerText = message;
+                    notice.style.display = 'block';
                 }
             };
 
