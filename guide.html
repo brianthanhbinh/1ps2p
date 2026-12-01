@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to Play P2A (1ps2p) – Controls, Modes, Weapons and Tips</title>
+<meta name="description" content="A practical guide to P2A, the free peer-to-peer 2D multiplayer arena: how to host or join a match, game modes, hotbar controls, weapons, blocks, traps and tips for new players.">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f1713;color:#dfece4;font:17px/1.7 system-ui,Segoe UI,Arial,sans-serif}
+header{background:#14231b;border-bottom:1px solid #284636;padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header a.brand{color:#fff;font-weight:700;text-decoration:none;font-size:18px}.play{background:#2fbf8f;color:#06231a;padding:9px 18px;border-radius:8px;text-decoration:none;font-weight:700}
+main{max-width:780px;margin:0 auto;padding:28px 20px 60px}h1{font-size:34px;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:2em;color:#9fe0c8;font-size:24px}
+p,li{color:#cfe0d6}a{color:#7fd8b5}.lead{font-size:19px;color:#e6f3ec}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #284636;padding:8px 10px;text-align:left;vertical-align:top}th{background:#14231b}
+.ad{margin:34px 0;min-height:110px;text-align:center}.ad small{display:block;color:#6f8a7b;font-size:11px;margin-bottom:4px}footer{border-top:1px solid #284636;padding:22px 20px;text-align:center;color:#7d9788;font-size:14px}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3425065480295617" crossorigin="anonymous"></script>
+</head>
+<body>
+<header><a class="brand" href="guide.html">P2A · Peer to Arena</a><a class="play" href="./">Play the game</a></header>
+<main>
+<h1>How to Play P2A (1ps2p): A Beginner's Guide to the 2D Multiplayer Arena</h1>
+<p class="lead">P2A, short for Peer to Arena and also known as 1ps2p, is a free 2D multiplayer arena that runs in your browser. There is nothing to install: you open the page, pick a name, and either host a match for your friends or jump into a shared server. This guide explains how matches are set up, what the controls do, how the hotbar is organised, and a handful of habits that make new players win more fights.</p>
+
+<h2>What makes P2A different</h2>
+<p>Most browser shooters rely on a central game server. P2A is peer-to-peer: when you host a match, your browser becomes the room, and the other players connect to you directly through WebRTC. A short room code is all anyone needs to find you. Because there is no account system standing between you and your friends, a match can be started in a few seconds, and it works well for quick sessions during a break or with a few people in the same room.</p>
+<p>The trade-off is that the match lives as long as the host's tab does, and the experience depends partly on the host's connection. If you are hosting, keep the tab open and in the foreground; if a match feels laggy, the simplest fix is to let the player with the best connection host.</p>
+
+<h2>Starting a match</h2>
+<p>When the page loads you land in the lobby. Type a display name, then choose one of these options:</p>
+<ul>
+<li><b>Host Match</b> – enter any room code you like (for example <i>alpha</i>) and press Host. Share that code with your friends.</li>
+<li><b>Join Match</b> – enter the code a friend gave you and press Join. Codes are typed exactly as the host entered them, so check spelling if a room cannot be found.</li>
+<li><b>Play Locally</b> – a practice mode that does not need other people. It is the best place to learn the controls and try every item before you meet real opponents.</li>
+<li><b>Global servers</b> – the Globals tab lists ready-made rooms: <i>ffaglobal</i> (free-for-all), <i>4global</i> (four teams), <i>2global</i> (two teams) and <i>pvpglobal</i> (free-for-all PvP). They are the quickest way to find other players without coordinating a code.</li>
+<li><b>Recent rooms</b> – the Peers tab remembers rooms you visited on this device, with a search box, so you can rejoin a favourite room without retyping its code.</li>
+</ul>
+
+<div class="ad"><small>Advertisement</small>
+<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3425065480295617" data-ad-slot="3070476223" data-ad-format="auto" data-full-width-responsive="true"></ins></div>
+
+<h2>Game modes</h2>
+<p>Matches come in three team layouts. In <b>free-for-all</b> everyone fights everyone, and the score is simply who gets the most eliminations. In <b>two-team</b> matches the arena splits into two sides that share objectives and cannot damage each other, which rewards players who stay together and call targets. <b>Four-team</b> matches add a third and fourth side, which makes alliances unstable and turns every open area into a three-way crossfire. If you are teaching a friend, start with two teams: it is easier to learn when the whole screen is not hostile.</p>
+
+<h2>Movement, aiming and the scoreboard</h2>
+<p>You move with the <b>WASD</b> keys and aim at the cursor, and the arena canvas needs focus, so click inside the game once after it loads. Hold <b>Tab</b> at any time to open the battlefield scoreboard and see who is leading. On phones and tablets the game shows an on-screen stick for movement, so a touch device can join the same rooms as a desktop player. The sound button in the lobby lets you mute effects, which is useful when you are playing in a shared space.</p>
+
+<h2>The hotbar</h2>
+<p>The row of ten slots at the bottom of the screen is the centre of the game. Slots are selected with the number keys <b>1 to 9 and 0</b>, or by clicking them. Some slots are fixed groups rather than single items:</p>
+<table>
+<tr><th>Slot</th><th>What it holds</th></tr>
+<tr><td>1, 2, 4, 5, 6</td><td>Weapon slots. Items you pick up can be dragged between the slots that allow it, so you can keep your favourite weapon on a key that is comfortable to reach.</td></tr>
+<tr><td>3</td><td>Building blocks. Selecting it opens a picker so you can choose which block type to place. The counter shows how many you have.</td></tr>
+<tr><td>7</td><td>Throwables such as grenades, with a picker for the available types.</td></tr>
+<tr><td>8</td><td>Healing items such as bandages.</td></tr>
+<tr><td>9</td><td>Smoke bombs for breaking line of sight.</td></tr>
+<tr><td>0</td><td>Traps, with a picker for the different trap types.</td></tr>
+</table>
+
+<h2>Weapons and gear</h2>
+<p>The arsenal covers every range. Close-range options include the <b>sword</b> and the <b>shotgun</b>; the <b>pistol</b> and <b>SMG</b> are dependable at medium range; the <b>sniper</b> rewards patience at long range; the <b>minigun</b> trades mobility for sustained fire; and energy weapons such as the <b>laser</b> and <b>plasma</b> gun behave differently from bullets, so practise their timing in the local mode. The <b>rocket launcher</b> and <b>flamethrower</b> handle crowds and cover, and the <b>pickaxe</b> and <b>portal gun</b> change how you move around the arena instead of just how you deal damage. Every weapon has its own firing sound, which also helps: you can often tell what an off-screen opponent is holding before you see them.</p>
+
+<div class="ad"><small>Advertisement</small>
+<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-3425065480295617" data-ad-slot="3070476223" data-ad-format="auto" data-full-width-responsive="true"></ins></div>
+
+<h2>Blocks and traps</h2>
+<p>You are not limited to reacting. Blocks let you wall off an approach, build cover in the open, or box yourself in while you heal. Traps reward preparation: place them on routes that opponents are likely to take, such as doorways and chokepoints, and then watch your own step, because the arena is shared. Combining the two is the classic defensive move: a block to funnel the enemy and a trap behind it.</p>
+
+<h2>Tips for new players</h2>
+<ol>
+<li><b>Learn in local mode first.</b> Ten minutes with every slot teaches more than ten lost matches.</li>
+<li><b>Rearrange the hotbar early.</b> Put your main weapon on a key your finger already rests on, and keep healing within easy reach.</li>
+<li><b>Heal out of sight.</b> Use a smoke bomb or a block wall before you apply a bandage; healing in the open invites a finishing shot.</li>
+<li><b>Do not stand still in the open.</b> Slow, predictable targets lose to snipers and to anyone with a rocket.</li>
+<li><b>In team modes, share information.</b> Even short messages such as which side an enemy came from change how a fight ends.</li>
+<li><b>Mind the host.</b> If you host, close other heavy tabs; if you join and the room stutters, suggest a different host.</li>
+</ol>
+
+<h2>Frequently asked questions</h2>
+<p><b>Is P2A free?</b> Yes. The game is free to play in the browser and does not require installation.</p>
+<p><b>Why can't I join my friend's room?</b> Check that the room code matches exactly and that the host still has the game tab open. Corporate or school networks sometimes block direct peer connections; trying a different network or a global server usually works.</p>
+<p><b>Can I play on mobile?</b> Yes. A touch layout with a movement stick is shown on mobile devices.</p>
+<p><b>Is there a sandbox version?</b> The lobby links to a separate creative version of the game for building and experimenting.</p>
+
+<h2>About ads and privacy</h2>
+<p>This guide page shows advertisements served by Google AdSense, which may use cookies to show ads based on your visits to this and other sites. You can manage personalised advertising in Google's <a href="https://adssettings.google.com" rel="noopener">Ads Settings</a>, and read how Google uses data in its <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">partner-site policy</a>. The game itself does not show ads, and the matches you play are peer-to-peer connections between players.</p>
+<p><a class="play" href="./">Play P2A now</a></p>
+</main>
+<footer>P2A · Peer to Arena (1ps2p) · A free browser game</footer>
+<script>
+(window.adsbygoogle=window.adsbygoogle||[]);
+document.querySelectorAll('ins.adsbygoogle').forEach(function(){try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){console.warn('ad slot unavailable',e)}});
+</script>
+</body>
+</html>
