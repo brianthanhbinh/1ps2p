@@ -3179,7 +3179,7 @@
             });
         }
 
-        function initJoinRoom(autoHostIfEmpty = false) {
+        function initJoinRoom(autoHostIfEmpty = false, forceRelay = false) {
             localCreativeMode = false;
             myUsername = document.getElementById('input-username').value.trim() || 'Combatant';
             roomCode = document.getElementById('input-room').value.trim() || 'alpha';
@@ -3212,6 +3212,23 @@
                 stopJoinTimer();
 
                 console.error('[P2A Network] Join failed:', error || message);
+
+                // If normal ICE negotiation fails, retry once with relay-only ICE.
+                // This forces the client to use a TURN candidate instead of repeatedly
+                // attempting a direct route that may be blocked by the local network.
+                const isNetworkTimeout = /timed out|timeout|connection error/i.test(String(message || '')) ||
+                    (error && ['network', 'disconnected'].includes(error.type));
+                if (!forceRelay && !autoHostIfEmpty && isNetworkTimeout) {
+                    const failedPeer = peerInstance;
+                    peerInstance = null;
+                    if (failedPeer) {
+                        try { failedPeer.destroy(); } catch (_) {}
+                    }
+                    setStatus('Direct connection failed. Retrying through a TURN relay...');
+                    console.warn('[P2A Network] Retrying join with relay-only ICE.');
+                    setTimeout(() => initJoinRoom(false, true), 700);
+                    return;
+                }
 
                 // Close the half-open connection and temporary client peer. Leaving
                 // these alive made a timed-out join look like it was still doing work.
@@ -3253,7 +3270,7 @@
             };
 
             try {
-                peerInstance = createPeer({ debug: 2 });
+                peerInstance = createPeer({ debug: 2, config: { iceTransportPolicy: forceRelay ? 'relay' : 'all' } });
             } catch (error) {
                 finishFailure(error && error.message ? error.message : 'PeerJS could not start.', error);
                 return;
@@ -3262,7 +3279,7 @@
             peerInstance.on('open', (id) => {
                 peerOpened = true;
                 myPeerId = id;
-                setStatus('PeerJS ready. Connecting to room "' + roomCode + '"...');
+                setStatus(forceRelay ? 'PeerJS ready. Trying TURN relay for room "' + roomCode + '"...' : 'PeerJS ready. Connecting to room "' + roomCode + '"...');
                 let conn;
                 try {
                     const targetPeerId = formatPeerId(roomCode);
