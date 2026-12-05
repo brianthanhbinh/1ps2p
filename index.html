@@ -897,22 +897,23 @@
                 throw new Error('PeerJS is unavailable. The PeerJS library did not load.');
             }
 
-            // Use more than one public STUN service. PeerJS's single default
-            // discovery path can fail on some routers even when both devices
-            // are on the same Wi-Fi. Apply the same ICE configuration to hosts
-            // and joiners so either side can discover a usable candidate.
+            // Use multiple STUN endpoints plus an independent TURN relay.
+            // The old PeerJS demo TURN endpoints are not consistently reachable;
+            // STUN-only connections fail whenever both peers are behind restrictive
+            // NATs. OpenRelay provides UDP, TCP and TLS relay routes.
             const defaultIceServers = [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun.cloudflare.com:3478' },
-                // Restore PeerJS's documented public TURN fallback. The previous
-                // STUN-only override accidentally removed these relay servers.
                 {
                     urls: [
-                        'turn:eu-0.turn.peerjs.com:3478',
-                        'turn:us-0.turn.peerjs.com:3478'
+                        'turn:openrelay.metered.ca:80',
+                        'turn:openrelay.metered.ca:3478',
+                        'turn:openrelay.metered.ca:3478?transport=tcp',
+                        'turn:openrelay.metered.ca:443?transport=tcp',
+                        'turns:openrelay.metered.ca:443'
                     ],
-                    username: 'peerjs',
-                    credential: 'peerjsp'
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
                 }
             ];
             const optionsIndex = args.length - 1;
@@ -931,7 +932,7 @@
                     ...suppliedConfig,
                     iceServers: [...defaultIceServers, ...suppliedIceServers],
                     sdpSemantics: suppliedConfig.sdpSemantics || 'unified-plan',
-                    iceCandidatePoolSize: suppliedConfig.iceCandidatePoolSize || 10
+                    iceCandidatePoolSize: suppliedConfig.iceCandidatePoolSize || 4
                 }
             };
 
@@ -942,7 +943,8 @@
             }
 
             console.info('[P2A Network] ICE configuration enabled', {
-                stunServers: defaultIceServers.map(server => server.urls),
+                stunServers: defaultIceServers.filter(server => String(server.urls).startsWith('stun:')).map(server => server.urls),
+                turnServers: defaultIceServers.filter(server => String(server.urls).includes('turn:') || (Array.isArray(server.urls) && server.urls.some(url => url.startsWith('turn')))).map(server => server.urls),
                 candidatePoolSize: mergedOptions.config.iceCandidatePoolSize
             });
             return new window.Peer(...args);
